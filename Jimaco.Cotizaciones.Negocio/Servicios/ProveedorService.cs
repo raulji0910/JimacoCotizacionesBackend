@@ -18,7 +18,7 @@ public class ProveedorService(AppDbContext db) : IProveedorService
         if (!string.IsNullOrWhiteSpace(texto))
         {
             var patron = $"%{texto.Trim()}%";
-            query = query.Where(p => EF.Functions.Like(p.Nombre, patron));
+            query = query.Where(p => EF.Functions.Like(p.Nombre, patron) || (p.Nit != null && EF.Functions.Like(p.Nit, patron)));
         }
 
         query = query.OrderBy(p => p.Nombre);
@@ -27,7 +27,7 @@ public class ProveedorService(AppDbContext db) : IProveedorService
         var items = await query
             .Skip((pagina - 1) * tamanoPagina)
             .Take(tamanoPagina)
-            .Select(p => new ProveedorDto(p.Id, p.Nombre, p.Contacto, p.Telefono, p.Email, p.Activo))
+            .Select(p => new ProveedorDto(p.Id, p.Nombre, p.Nit, p.Direccion, p.Telefono, p.Ciudad, p.Activo))
             .ToListAsync(ct);
 
         return new PaginaResultado<ProveedorDto>(items, total, pagina, tamanoPagina);
@@ -38,7 +38,7 @@ public class ProveedorService(AppDbContext db) : IProveedorService
         return await db.Proveedores
             .Where(p => p.Activo)
             .OrderBy(p => p.Nombre)
-            .Select(p => new ProveedorDto(p.Id, p.Nombre, p.Contacto, p.Telefono, p.Email, p.Activo))
+            .Select(p => new ProveedorDto(p.Id, p.Nombre, p.Nit, p.Direccion, p.Telefono, p.Ciudad, p.Activo))
             .ToListAsync(ct);
     }
 
@@ -46,7 +46,7 @@ public class ProveedorService(AppDbContext db) : IProveedorService
     {
         return await db.Proveedores
             .Where(p => p.Id == id)
-            .Select(p => new ProveedorDto(p.Id, p.Nombre, p.Contacto, p.Telefono, p.Email, p.Activo))
+            .Select(p => new ProveedorDto(p.Id, p.Nombre, p.Nit, p.Direccion, p.Telefono, p.Ciudad, p.Activo))
             .FirstOrDefaultAsync(ct);
     }
 
@@ -56,19 +56,24 @@ public class ProveedorService(AppDbContext db) : IProveedorService
         if (yaExiste)
             throw new InvalidOperationException($"Ya existe un proveedor con el nombre '{dto.Nombre}'.");
 
+        var nit = NormalizarNit(dto.Nit);
+        if (nit is not null && await db.Proveedores.AnyAsync(p => p.Nit == nit, ct))
+            throw new InvalidOperationException($"Ya existe un proveedor con el NIT '{nit}'.");
+
         var proveedor = new Proveedor
         {
             Nombre = dto.Nombre.Trim(),
-            Contacto = dto.Contacto?.Trim(),
+            Nit = nit,
+            Direccion = dto.Direccion?.Trim(),
             Telefono = dto.Telefono?.Trim(),
-            Email = dto.Email?.Trim(),
+            Ciudad = dto.Ciudad?.Trim(),
             Activo = true
         };
 
         db.Proveedores.Add(proveedor);
         await db.SaveChangesAsync(ct);
 
-        return new ProveedorDto(proveedor.Id, proveedor.Nombre, proveedor.Contacto, proveedor.Telefono, proveedor.Email, proveedor.Activo);
+        return new ProveedorDto(proveedor.Id, proveedor.Nombre, proveedor.Nit, proveedor.Direccion, proveedor.Telefono, proveedor.Ciudad, proveedor.Activo);
     }
 
     public async Task<ProveedorDto?> ActualizarAsync(int id, ProveedorActualizarDto dto, CancellationToken ct = default)
@@ -77,14 +82,22 @@ public class ProveedorService(AppDbContext db) : IProveedorService
         if (proveedor is null)
             return null;
 
+        var nit = NormalizarNit(dto.Nit);
+        if (nit is not null && await db.Proveedores.AnyAsync(p => p.Id != id && p.Nit == nit, ct))
+            throw new InvalidOperationException($"Ya existe un proveedor con el NIT '{nit}'.");
+
         proveedor.Nombre = dto.Nombre.Trim();
-        proveedor.Contacto = dto.Contacto?.Trim();
+        proveedor.Nit = nit;
+        proveedor.Direccion = dto.Direccion?.Trim();
         proveedor.Telefono = dto.Telefono?.Trim();
-        proveedor.Email = dto.Email?.Trim();
+        proveedor.Ciudad = dto.Ciudad?.Trim();
         proveedor.Activo = dto.Activo;
 
         await db.SaveChangesAsync(ct);
 
-        return new ProveedorDto(proveedor.Id, proveedor.Nombre, proveedor.Contacto, proveedor.Telefono, proveedor.Email, proveedor.Activo);
+        return new ProveedorDto(proveedor.Id, proveedor.Nombre, proveedor.Nit, proveedor.Direccion, proveedor.Telefono, proveedor.Ciudad, proveedor.Activo);
     }
+
+    private static string? NormalizarNit(string? nit)
+        => string.IsNullOrWhiteSpace(nit) ? null : nit.Trim();
 }
