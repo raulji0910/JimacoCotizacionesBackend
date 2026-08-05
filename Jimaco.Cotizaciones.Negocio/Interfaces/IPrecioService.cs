@@ -1,0 +1,10 @@
+using Jimaco.Cotizaciones.Negocio.DTOs;
+
+namespace Jimaco.Cotizaciones.Negocio.Interfaces;
+
+public interface IPrecioService
+{
+    Task<IReadOnlyList<PrecioProveedorDto>> ObtenerPreciosPorProductoAsync(int productoId, CancellationToken ct = default);
+    Task<PrecioProveedorDto> RegistrarPrecioAsync(int productoId, RegistrarPrecioDto dto, CancellationToken ct = default);
+    Task<PaginaResultado<AlertaPrecioDto>> ObtenerAlertasVencidasAsync(int pagina, int tamanoPagina, CancellationToken ct = default);
+}

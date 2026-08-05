@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Jimaco.Cotizaciones.Api/Jimaco.Cotizaciones.Api.csproj" />
+  <Project Path="Jimaco.Cotizaciones.MigracionExcel/Jimaco.Cotizaciones.MigracionExcel.csproj" />
+  <Project Path="Jimaco.Cotizaciones.Modelo/Jimaco.Cotizaciones.Modelo.csproj" />
+  <Project Path="Jimaco.Cotizaciones.Negocio/Jimaco.Cotizaciones.Negocio.csproj" />
+  <Project Path="Jimaco.Cotizaciones.TestUnitarios/Jimaco.Cotizaciones.TestUnitarios.csproj" />
+</Solution>
