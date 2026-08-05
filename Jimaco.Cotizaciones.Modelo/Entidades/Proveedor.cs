@@ -18,6 +18,15 @@ public class Proveedor
     [MaxLength(200)]
     public string? Email { get; set; }
 
+    [MaxLength(50)]
+    public string? Nit { get; set; }
+
+    [MaxLength(300)]
+    public string? Direccion { get; set; }
+
+    [MaxLength(100)]
+    public string? Ciudad { get; set; }
+
     public bool Activo { get; set; } = true;
 
     public ICollection<ProductoProveedorPrecio> Precios { get; set; } = new List<ProductoProveedorPrecio>();
