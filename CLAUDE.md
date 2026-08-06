@@ -79,6 +79,10 @@ Production secrets live in `/opt/jimaco/Jimaco.Cotizaciones/.env` on the server 
 
 To redeploy after pushing changes: SSH in, `git pull`, then re-run the `docker compose ... up -d --build` command above (only rebuilds what changed).
 
+**Automated DB backups are not set up yet** — still pending. Until they exist, the production database has no safety net beyond whatever manual backup is taken before risky changes.
+
+**Syncing data from local to production** (used once already, to seed the pilot with the real migrated Excel data instead of re-running the migration tool against production): take a `BACKUP DATABASE` inside the local `jimaco-db` container to a `.bak` file, `docker cp` it out to the host, `scp` it to the server, `docker cp` it into the remote `jimaco-db` container, then on the server: stop the `api` container first (it holds open connections that block the restore), `ALTER DATABASE ... SET SINGLE_USER WITH ROLLBACK IMMEDIATE`, `RESTORE DATABASE ... WITH REPLACE`, `SET MULTI_USER`, restart `api`. The backup's embedded physical file paths (`/var/opt/mssql/data/*.mdf`/`.ldf`) match the container's default data directory on both ends since it's the same image, so no `WITH MOVE` is needed. Remember `MSYS_NO_PATHCONV=1` if doing any of the `docker exec`/`docker cp` steps from Git Bash on Windows (see gotchas below).
+
 ## Non-obvious gotchas (learned the hard way this project)
 
 - **Console apps don't get environment-variable config for free.** `WebApplication.CreateBuilder()` (used in `Api`) wires `AddEnvironmentVariables()` automatically; a bare `ConfigurationBuilder` (used in `MigracionExcel`) does not — it must be added explicitly or Docker env vars (e.g. `ConnectionStrings__Default`) get silently ignored in favor of the checked-in `appsettings.json`.
