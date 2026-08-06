@@ -1,0 +1,26 @@
+# Complemento de producción — usar junto con docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Agrega Caddy como reverse proxy con HTTPS automático (Let's Encrypt) y ajusta
+# el origen CORS de la API al dominio público, sin tocar el compose de desarrollo local.
+services:
+  api:
+    environment:
+      Cors__AllowedOrigins__0: https://54-232-227-230.sslip.io
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: jimaco-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - web
+
+volumes:
+  caddy-data:
+  caddy-config:

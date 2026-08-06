@@ -2,11 +2,12 @@ services:
   db:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: jimaco-db
+    restart: unless-stopped
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: ${SA_PASSWORD}
     ports:
-      - "1433:1433"
+      - "127.0.0.1:1433:1433"
     volumes:
       - jimaco-db-data:/var/opt/mssql
     healthcheck:
@@ -21,6 +22,7 @@ services:
       context: .
       dockerfile: Jimaco.Cotizaciones.Api/Dockerfile
     container_name: jimaco-api
+    restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
@@ -39,6 +41,7 @@ services:
       context: ../Jimaco.Cotizaciones.Web
       dockerfile: Dockerfile
     container_name: jimaco-web
+    restart: unless-stopped
     depends_on:
       - api
     ports:
