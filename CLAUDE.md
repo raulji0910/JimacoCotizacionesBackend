@@ -61,6 +61,24 @@ docker compose --profile tools run --rm migracion "/data/COSTO DE PRODUCTOS_PROV
 Running from Git Bash on Windows: prefix with `MSYS_NO_PATHCONV=1` or the leading `/data/...` arg gets mangled into a bogus Windows path before Docker ever sees it.
 `.env` (gitignored — copy from `.env.example`) holds `SA_PASSWORD`, `JWT_SECRET`, `EXCEL_SOURCE_DIR`. The checked-in `.env.example` values are local-dev-only defaults, never production secrets.
 
+## Production deployment (pilot)
+
+Running on an **AWS Lightsail** instance (São Paulo, `sa-east-1`, Ubuntu 22.04 LTS, 4GB/2vCPU plan, static IP), under a fresh AWS account on the 6-month/$200-credit free plan — **remember to move it to a paid AWS plan before the 6 months run out, or the account (and this server) auto-closes.** Repos are cloned as siblings under `/opt/jimaco/` exactly like local dev requires (`Jimaco.Cotizaciones` + `Jimaco.Cotizaciones.Web`).
+
+Production uses **`docker-compose.prod.yml`** as an add-on to the base compose file (never replaces it, so local dev is untouched):
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+```
+It adds a `caddy` service (automatic HTTPS via Let's Encrypt, config in `Caddyfile` at the repo root) that reverse-proxies everything to `web:8080` — `web`'s own nginx already proxies `/api/*` internally to `api:8080`, so Caddy only needs one upstream. It also overrides `Cors__AllowedOrigins__0` to the public domain.
+
+No custom domain yet for the pilot — using **sslip.io** (`54-232-227-230.sslip.io`, resolves to the static IP automatically, no DNS setup needed, still gets a real Let's Encrypt cert). If Jimaco gets a real domain later, swap the hostname in `Caddyfile` and the CORS override in `docker-compose.prod.yml`, restart `caddy`, done — no code changes.
+
+`db`'s port binds to `127.0.0.1:1433` only (was `0.0.0.0:1433`) so SQL Server is never reachable from outside the host even though Lightsail's own network firewall (separate from the VM, only 22/80/443 open) already blocks it — defense in depth. All three core services have `restart: unless-stopped` so they come back after a host reboot.
+
+Production secrets live in `/opt/jimaco/Jimaco.Cotizaciones/.env` on the server (never committed) — `SA_PASSWORD` and `JWT_SECRET` were generated directly on the server with `openssl rand`, not copied from `.env.example`. **The seeded `admin@jimaco.local` / `Admin123!` account is live on a public HTTPS URL — change that password via the Usuarios screen before real pilot use**, it was only ever meant as a local-dev bootstrap credential.
+
+To redeploy after pushing changes: SSH in, `git pull`, then re-run the `docker compose ... up -d --build` command above (only rebuilds what changed).
+
 ## Non-obvious gotchas (learned the hard way this project)
 
 - **Console apps don't get environment-variable config for free.** `WebApplication.CreateBuilder()` (used in `Api`) wires `AddEnvironmentVariables()` automatically; a bare `ConfigurationBuilder` (used in `MigracionExcel`) does not — it must be added explicitly or Docker env vars (e.g. `ConnectionStrings__Default`) get silently ignored in favor of the checked-in `appsettings.json`.
