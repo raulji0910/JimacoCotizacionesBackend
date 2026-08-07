@@ -19,15 +19,21 @@ public class ProductoService(AppDbContext db, TimeProvider timeProvider) : IProd
         {
             var patron = $"%{texto.Trim()}%";
             query = query.Where(p => EF.Functions.Like(p.Codigo, patron) || EF.Functions.Like(p.Nombre, patron));
+            // Al buscar, se prioriza lo cotizado más recientemente sobre el orden alfabético.
+            query = query.OrderByDescending(p => p.Precios.Select(pr => (DateOnly?)pr.FechaCotizacion).Max());
         }
-
-        query = query.OrderBy(p => p.Nombre);
+        else
+        {
+            query = query.OrderBy(p => p.Nombre);
+        }
 
         var total = await query.CountAsync(ct);
         var items = await query
             .Skip((pagina - 1) * tamanoPagina)
             .Take(tamanoPagina)
-            .Select(p => new ProductoDto(p.Id, p.Codigo, p.Nombre, p.Descripcion, p.UnidadMedida, p.Activo))
+            .Select(p => new ProductoDto(
+                p.Id, p.Codigo, p.Nombre, p.Descripcion, p.UnidadMedida, p.Activo,
+                p.Precios.Select(pr => (DateOnly?)pr.FechaCotizacion).Max()))
             .ToListAsync(ct);
 
         return new PaginaResultado<ProductoDto>(items, total, pagina, tamanoPagina);
@@ -37,7 +43,9 @@ public class ProductoService(AppDbContext db, TimeProvider timeProvider) : IProd
     {
         return await db.Productos
             .Where(p => p.Id == id)
-            .Select(p => new ProductoDto(p.Id, p.Codigo, p.Nombre, p.Descripcion, p.UnidadMedida, p.Activo))
+            .Select(p => new ProductoDto(
+                p.Id, p.Codigo, p.Nombre, p.Descripcion, p.UnidadMedida, p.Activo,
+                p.Precios.Select(pr => (DateOnly?)pr.FechaCotizacion).Max()))
             .FirstOrDefaultAsync(ct);
     }
 
@@ -60,7 +68,7 @@ public class ProductoService(AppDbContext db, TimeProvider timeProvider) : IProd
         db.Productos.Add(producto);
         await db.SaveChangesAsync(ct);
 
-        return new ProductoDto(producto.Id, producto.Codigo, producto.Nombre, producto.Descripcion, producto.UnidadMedida, producto.Activo);
+        return new ProductoDto(producto.Id, producto.Codigo, producto.Nombre, producto.Descripcion, producto.UnidadMedida, producto.Activo, null);
     }
 
     public async Task<ProductoDto?> ActualizarAsync(int id, ProductoActualizarDto dto, CancellationToken ct = default)
@@ -76,6 +84,11 @@ public class ProductoService(AppDbContext db, TimeProvider timeProvider) : IProd
 
         await db.SaveChangesAsync(ct);
 
-        return new ProductoDto(producto.Id, producto.Codigo, producto.Nombre, producto.Descripcion, producto.UnidadMedida, producto.Activo);
+        var ultimaFechaCotizacion = await db.ProductoProveedorPrecios
+            .Where(pr => pr.ProductoId == producto.Id)
+            .Select(pr => (DateOnly?)pr.FechaCotizacion)
+            .MaxAsync(ct);
+
+        return new ProductoDto(producto.Id, producto.Codigo, producto.Nombre, producto.Descripcion, producto.UnidadMedida, producto.Activo, ultimaFechaCotizacion);
     }
 }
