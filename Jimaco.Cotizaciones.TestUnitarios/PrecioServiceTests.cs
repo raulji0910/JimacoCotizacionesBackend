@@ -122,7 +122,7 @@ public class PrecioServiceTests
         await db.SaveChangesAsync();
 
         var servicio = CrearServicio(db);
-        await servicio.RegistrarPrecioAsync(producto.Id, new RegistrarPrecioDto(proveedor.Id, 130, Hoy, null, "test"));
+        await servicio.RegistrarPrecioAsync(producto.Id, new RegistrarPrecioDto(proveedor.Id, 130, 0, Hoy, null, "test"));
 
         var historico = await db.ProductoProveedorPrecios
             .Where(p => p.ProductoId == producto.Id && p.ProveedorId == proveedor.Id)
@@ -149,6 +149,44 @@ public class PrecioServiceTests
         Assert.Equal(1, resultado.Total);
         Assert.Equal(vencido.Id, alerta.ProveedorId);
         Assert.Equal(producto.Id, alerta.ProductoId);
+    }
+
+    [Theory]
+    [InlineData(100, 10, 110)]
+    [InlineData(100, -10, 90)]
+    [InlineData(100, -100, 0)]
+    [InlineData(100, 0, 100)]
+    [InlineData(33.33, 15, 38.33)]
+    public void AjustePrecio_CalcularCostoFinal_AplicaPorcentajeYRedondea(decimal costoBase, int porcentaje, decimal esperado)
+    {
+        Assert.Equal(esperado, AjustePrecio.CalcularCostoFinal(costoBase, porcentaje));
+    }
+
+    [Fact]
+    public async Task RegistrarPrecioAsync_GuardaCostoBaseYPorcentajeYCalculaCostoFinal()
+    {
+        await using var db = CrearContexto();
+        var (producto, proveedor, _) = await SembrarProductoConDosProveedoresAsync(db);
+
+        var servicio = CrearServicio(db);
+        var resultado = await servicio.RegistrarPrecioAsync(
+            producto.Id, new RegistrarPrecioDto(proveedor.Id, 100, 20, Hoy, null, "test"));
+
+        Assert.Equal(100, resultado.CostoBase);
+        Assert.Equal(20, resultado.PorcentajeAjuste);
+        Assert.Equal(120, resultado.Costo);
+    }
+
+    [Fact]
+    public async Task RegistrarPrecioAsync_RechazaPorcentajeFueraDeRango()
+    {
+        await using var db = CrearContexto();
+        var (producto, proveedor, _) = await SembrarProductoConDosProveedoresAsync(db);
+
+        var servicio = CrearServicio(db);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            servicio.RegistrarPrecioAsync(producto.Id, new RegistrarPrecioDto(proveedor.Id, 100, 101, Hoy, null, "test")));
     }
 
     private sealed class TiempoFijo(DateTime ahora) : TimeProvider

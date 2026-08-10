@@ -112,6 +112,9 @@ namespace Jimaco.Cotizaciones.Modelo.Migraciones
                     b.Property<decimal>("Costo")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal>("CostoBase")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("CreadoPor")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -125,6 +128,9 @@ namespace Jimaco.Cotizaciones.Modelo.Migraciones
                     b.Property<string>("Observaciones")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("PorcentajeAjuste")
+                        .HasColumnType("int");
 
                     b.Property<int>("ProductoId")
                         .HasColumnType("int");

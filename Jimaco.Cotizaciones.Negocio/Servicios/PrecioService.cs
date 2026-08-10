@@ -21,6 +21,8 @@ public class PrecioService(AppDbContext db, IConfiguracionService configuracionS
                 p.ProveedorId,
                 p.Proveedor!.Nombre,
                 p.Costo,
+                p.CostoBase,
+                p.PorcentajeAjuste,
                 p.FechaCotizacion,
                 VigenciaPrecio.DiasDesde(p.FechaCotizacion, hoy),
                 VigenciaPrecio.EsVencido(p.FechaCotizacion, mesesVigencia, hoy),
@@ -47,11 +49,16 @@ public class PrecioService(AppDbContext db, IConfiguracionService configuracionS
         if (proveedor is null)
             throw new InvalidOperationException($"No existe el proveedor con id {dto.ProveedorId}.");
 
+        if (dto.PorcentajeAjuste < AjustePrecio.PorcentajeMinimo || dto.PorcentajeAjuste > AjustePrecio.PorcentajeMaximo)
+            throw new InvalidOperationException($"El porcentaje de ajuste debe estar entre {AjustePrecio.PorcentajeMinimo} y {AjustePrecio.PorcentajeMaximo}.");
+
         var precio = new ProductoProveedorPrecio
         {
             ProductoId = productoId,
             ProveedorId = dto.ProveedorId,
-            Costo = dto.Costo,
+            Costo = AjustePrecio.CalcularCostoFinal(dto.Costo, dto.PorcentajeAjuste),
+            CostoBase = dto.Costo,
+            PorcentajeAjuste = dto.PorcentajeAjuste,
             FechaCotizacion = dto.FechaCotizacion,
             Observaciones = dto.Observaciones?.Trim(),
             CreadoPor = dto.CreadoPor,
@@ -69,6 +76,8 @@ public class PrecioService(AppDbContext db, IConfiguracionService configuracionS
             precio.ProveedorId,
             proveedor.Nombre,
             precio.Costo,
+            precio.CostoBase,
+            precio.PorcentajeAjuste,
             precio.FechaCotizacion,
             VigenciaPrecio.DiasDesde(precio.FechaCotizacion, hoy),
             VigenciaPrecio.EsVencido(precio.FechaCotizacion, mesesVigencia, hoy),

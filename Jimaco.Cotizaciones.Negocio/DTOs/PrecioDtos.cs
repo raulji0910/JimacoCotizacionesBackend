@@ -5,14 +5,18 @@ public record PrecioProveedorDto(
     int ProveedorId,
     string ProveedorNombre,
     decimal Costo,
+    decimal CostoBase,
+    int PorcentajeAjuste,
     DateOnly FechaCotizacion,
     int DiasDesdeCotizacion,
     bool Vencido,
     bool EsMejorPrecio);
 
+// Costo: lo que informó el proveedor, antes de ajuste. PorcentajeAjuste: -100 a 100, entero.
 public record RegistrarPrecioDto(
     int ProveedorId,
     decimal Costo,
+    int PorcentajeAjuste,
     DateOnly FechaCotizacion,
     string? Observaciones,
     string? CreadoPor);
