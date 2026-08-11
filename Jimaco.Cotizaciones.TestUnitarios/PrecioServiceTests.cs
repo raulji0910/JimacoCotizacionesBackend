@@ -46,14 +46,16 @@ public class PrecioServiceTests
     }
 
     [Fact]
-    public async Task ObtenerPreciosPorProductoAsync_OrdenaPorMenorCostoYMarcaMejorPrecio()
+    public async Task ObtenerPreciosPorProductoAsync_OrdenaPorMenorCostoBaseYMarcaMejorPrecio()
     {
         await using var db = CrearContexto();
         var (producto, barato, caro) = await SembrarProductoConDosProveedoresAsync(db);
 
+        // Costo (con ajuste de porcentaje) queda a propósito "al revés" de CostoBase acá: el mejor
+        // precio debe decidirse por CostoBase (el costo normal), Costo es solo informativo.
         db.ProductoProveedorPrecios.AddRange(
-            new ProductoProveedorPrecio { ProductoId = producto.Id, ProveedorId = barato.Id, Costo = 100, FechaCotizacion = Hoy, FechaRegistro = DateTime.UtcNow },
-            new ProductoProveedorPrecio { ProductoId = producto.Id, ProveedorId = caro.Id, Costo = 200, FechaCotizacion = Hoy, FechaRegistro = DateTime.UtcNow });
+            new ProductoProveedorPrecio { ProductoId = producto.Id, ProveedorId = barato.Id, CostoBase = 100, Costo = 999, FechaCotizacion = Hoy, FechaRegistro = DateTime.UtcNow },
+            new ProductoProveedorPrecio { ProductoId = producto.Id, ProveedorId = caro.Id, CostoBase = 200, Costo = 1, FechaCotizacion = Hoy, FechaRegistro = DateTime.UtcNow });
         await db.SaveChangesAsync();
 
         var servicio = CrearServicio(db);

@@ -27,7 +27,9 @@ public class PrecioService(AppDbContext db, IConfiguracionService configuracionS
                 VigenciaPrecio.DiasDesde(p.FechaCotizacion, hoy),
                 VigenciaPrecio.EsVencido(p.FechaCotizacion, mesesVigencia, hoy),
                 EsMejorPrecio: false))
-            .OrderBy(p => p.Costo)
+            // CostoBase es el costo normal (comparable entre proveedores); Costo ya trae el ajuste de
+            // porcentaje aplicado y es solo informativo, no debe usarse para decidir el mejor precio.
+            .OrderBy(p => p.CostoBase)
             .ToList();
 
         if (dtos.Count > 0)
@@ -102,7 +104,7 @@ public class PrecioService(AppDbContext db, IConfiguracionService configuracionS
                 p.Producto.Nombre,
                 p.ProveedorId,
                 p.Proveedor!.Nombre,
-                p.Costo,
+                p.CostoBase,
                 p.FechaCotizacion,
                 VigenciaPrecio.DiasDesde(p.FechaCotizacion, hoy)))
             .OrderByDescending(a => a.DiasDesdeCotizacion)

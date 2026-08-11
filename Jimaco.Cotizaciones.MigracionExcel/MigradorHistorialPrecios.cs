@@ -152,7 +152,12 @@ public static class MigradorHistorialPrecios
             {
                 ProductoId = producto.Id,
                 ProveedorId = proveedor.Id,
+                // Este Excel no trae porcentaje de ajuste: Costo = CostoBase, PorcentajeAjuste = 0.
+                // CostoBase es el costo "normal" que usa el sistema para comparar/ordenar (mejor
+                // precio, alertas); Costo queda igual porque no hay ajuste que aplicar.
                 Costo = fila.Costo,
+                CostoBase = fila.Costo,
+                PorcentajeAjuste = 0,
                 FechaCotizacion = fila.Fecha,
                 CreadoPor = "MigracionExcel:HistorialPrecios",
                 FechaRegistro = DateTime.UtcNow
