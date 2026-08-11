@@ -6,9 +6,10 @@ using Microsoft.Extensions.Configuration;
 if (args.Length == 0)
 {
     Console.WriteLine("Uso: Jimaco.Cotizaciones.MigracionExcel <ruta-al-excel>");
-    Console.WriteLine("Soporta dos formatos, detectados automáticamente:");
+    Console.WriteLine("Soporta tres formatos, detectados automáticamente:");
     Console.WriteLine("  - Histórico: una sola hoja (ej. COTIZACIONES.xlsx)");
     Console.WriteLine("  - Proveedores/Cotizaciones: hojas \"Proveedores\" + \"Cotizaciones\" (ej. COSTO DE PRODUCTOS_PROVEEDOR.xlsx)");
+    Console.WriteLine("  - Historial de precios: hoja \"historial de precios\" (ej. HistoriaPreciosNuevo.xlsx)");
     return 1;
 }
 
@@ -35,7 +36,13 @@ var opciones = new DbContextOptionsBuilder<AppDbContext>()
 await using var db = new AppDbContext(opciones);
 await db.Database.MigrateAsync();
 
-if (LectorExcelProveedorCotizacion.EsFormatoProveedorCotizacion(rutaExcel))
+if (LectorExcelHistorialPrecios.EsFormatoHistorialPrecios(rutaExcel))
+{
+    Console.WriteLine("Formato detectado: Historial de precios");
+    Console.WriteLine();
+    await MigradorHistorialPrecios.EjecutarAsync(rutaExcel, db);
+}
+else if (LectorExcelProveedorCotizacion.EsFormatoProveedorCotizacion(rutaExcel))
 {
     Console.WriteLine("Formato detectado: Proveedores/Cotizaciones");
     Console.WriteLine();
